@@ -31,7 +31,7 @@ Branch: `claude/focused-darwin-groz0m` (earlier: `claude/peaceful-dirac-qwjbs1`)
 | 4 Territory | DONE, wired through `gp/CountryHooksImpl` |
 | 5 Economy | DONE, wired in `CountriesModule` (`EconomyResolver`, `BuiltinRegistrar`, `DelegatingGateway`, `RecoveryProbe`) |
 | 6 Members/flags/commands/messages | DONE: `command/`, `listener/`, `resources/countries/*.yml` |
-| 7 Tests/docs | DONE: 145 tests; `README.md` → `docs/countries/README.md`, `DECISIONS.md`, `TESTING.md`, `CHANGELOG.md` |
+| 7 Tests/docs | DONE: 145 tests; `README.md`, `DECISIONS.md`, `TESTING.md`, `CHANGELOG.md` |
 
 Entry point: `dev.gsmp.countries.CountriesModule.enable(GriefPrevention)` (end of `GriefPrevention#onEnable`),
 `disable()` before `dataStore.close()` in `onDisable`.

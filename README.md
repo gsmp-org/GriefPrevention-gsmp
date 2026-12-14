@@ -1,54 +1,171 @@
-<p align="center">
-<img alt="GriefPrevention" width=100% height=auto src="https://repository-images.githubusercontent.com/68339667/9b3f7c00-ce61-11ea-82d1-208eaa0606e8">
-</p>
+# Countries (GriefPrevention fork for Paper 26.3)
 
-> **This fork: Countries.** This repository adds a country-founding layer for Paper 26.3 on top of GriefPrevention
-> (found, grow and share land with money, exclaves, protected spawn zones, safe economy handling).
-> See [docs/countries/README.md](docs/countries/README.md) for install, commands, permissions and the balance cap modes.
-> Project notes: [AUDIT.md](AUDIT.md), [DECISIONS.md](DECISIONS.md), [TESTING.md](TESTING.md), [CHANGELOG.md](CHANGELOG.md).
+A fork of [GriefPrevention](https://github.com/GriefPrevention/GriefPrevention) that adds countries: players found a
+country for a small fee, grow it with money, buy separate exclaves and share land with members. All land is still GP
+claims, so GP's protection, shovel, visualization, subdivisions and trust commands keep working.
 
-<h1 align="center">The self-service anti-griefing plugin for Minecraft servers since 2011</h1>
+| | |
+|---|---|
+| Server | Paper 26.3 (Countries layer); on Spigot/other servers the jar runs as plain GriefPrevention |
+| Java | 25 |
+| Build | Maven, `mvn -B clean verify` → `target/GriefPrevention.jar` |
+| Status | Feature-complete, **not yet tested on a live server** (see [TESTING.md](TESTING.md)) |
 
-<p align="center">
-<a href="https://github.com/GriefPrevention/GriefPrevention/releases/"><img alt="Downloads" src="https://img.shields.io/badge/Downloads-green" height="70px"></a>
-<a href="https://r.griefprevention.com/docs"><img alt="Docs" src="https://img.shields.io/badge/Docs-gray?logo=readthedocs&logoColor=white" height="70px"></a>
-<a href="#support"><img alt="Get Help" src="https://img.shields.io/badge/Get%20Help-yellow?logo=amazoncloudwatch&logoColor=white" height="70px"></a>
+## Install
 
-</p>
-  
-Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief before it starts automatically without any effort from administrators, and with very little (self service) effort from players.
+- Server: **Paper 26.3**, **Java 25**. On Spigot or another non-Paper server the Countries layer stays off and the jar
+  behaves like plain GriefPrevention.
+- Drop `target/GriefPrevention.jar` into `plugins/`. Paper downloads HikariCP, SQLite JDBC and the MariaDB driver
+  from Maven Central on first start (`libraries:` in `plugin.yml`), so the server needs outbound access to Maven
+  Central once.
+- Economy (optional, soft dependencies):
+  - **VaultUnlocked** (preferred; BigDecimal, multi-currency, async-capable) or
+  - original **Vault** plus an economy plugin, or
+  - `economy.balance-cap.mode: BUILTIN`: Countries is the economy (see below).
+  Without any economy, paid features are disabled with a message; protection, members and flags keep working.
+  Prices of `0` never touch the economy.
+- Files: `plugins/GriefPrevention/countries/config.yml`, `messages_en.yml`, `messages_pl.yml`, `countries.db` (SQLite),
+  `migration-report.txt`, `gp-backup-<time>/`.
 
-##### [Watch this video](https://www.youtube.com/watch?v=hKrA6NXn7Sc) to learn more how GriefPrevention works in-game.
-[![GriefPrevention Youtube Tutorial](https://img.youtube.com/vi/hKrA6NXn7Sc/0.jpg)](https://www.youtube.com/watch?v=hKrA6NXn7Sc)
+## First start and GP data
 
----
+On the first start Countries imports existing GP claims (once; `/countryadmin import-gp` runs it again for claims that
+are not in a country yet):
+- the GP data folder is copied to `countries/gp-backup-<time>/` first;
+- each player's largest top-level claim becomes the main claim of a country named after the player (a numeric suffix
+  is added when the name is taken);
+- other claims become exclaves while the limits allow; the rest stay with the country flagged **over-limit**
+  (protected, can shrink, cannot grow);
+- claims are made full height; subdivisions stay; trust becomes roles (manager → officer, build → citizen,
+  container/access → guest);
+- `migration-report.txt` lists zone intersections, over-limit countries, distance conflicts and skipped trust.
 
-## Supported Platforms: Spigot, Paper, and Purpur. 
-### GriefPrevention targets and supports the latest available version of these platforms. Older versions of GriefPrevention can be found on [BukkitDev](https://dev.bukkit.org/projects/grief-prevention/files). These older versions are not supported.
-Other server implementations of the Bukkit API _should_ work, but are untested.
+## Rules in short
 
-## Download
-### [Download the GriefPrevention.jar plugin here.](https://github.com/GriefPrevention/GriefPrevention/releases/)
+- Every player-owned top-level claim belongs to a country (`claim-blocks.mode: DISABLED`). Admin claims are unchanged.
+  `COEXIST` keeps plain GP claims and claim blocks for servers that want both.
+- Country claims are rectangles from the world's minimum to maximum height (read at runtime), never auto-extended
+  downwards and never expired by GP's inactivity cleanup.
+- Founding: square of `founding.initial-size` centred on the player, or the last two shovel clicks (within 5 minutes)
+  up to `founding.max-initial-size`. It must keep `founding.min-distance` edge-to-edge from every other country
+  (EUCLIDEAN or CHEBYSHEV), stay out of protected zones and fit the limits.
+- Expansion and shrink: `/country expand|shrink <dir> <blocks>` or the shovel (corner drag). Growing keeps
+  `expansion.border-buffer` from other countries (the founding distance applies only at founding). A move is priced as
+  the net change.
+- Exclaves: `/country exclave select`, click two corners with the shovel, `/country exclave info|buy`, then
+  `/country confirm`. An exclave that touches your land and forms a rectangle with it is merged.
+- Protected zones: one per dimension around (0,0), CIRCLE or SQUARE, tested against the whole rectangle (closest
+  point), not just its corners. `countries.bypass.zones` ignores them.
 
-## Addons
-### [Addons](https://r.griefprevention.com/addons) provide additional features to GriefPrevention. Some of these addons are listed in [GitHub Discussions](https://r.griefprevention.com/addons)
+## Commands
 
-## Support
-- [📖 Documentation](https://r.griefprevention.com/docs) - Learn how GriefPrevention works. Contains answers to most questions.
-- [Issue Tracker](https://github.com/GriefPrevention/GriefPrevention/issues) - Report problems or bugs on the issue tracker. Check if someone else reported your issue before posting.
-- [GitHub Discussions](https://github.com/GriefPrevention/GriefPrevention/discussions) - New ideas, feature requests, or other general discussions.
-- [IRC Chat](https://griefprevention.com/chat/) or [Discord](https://r.griefprevention.com/dumcord/)
+| Command | What |
+|---|---|
+| `/country create <name>` (`/kraj zaloz`) | found a country (shows price, then `/country confirm`) |
+| `/country confirm` / `cancel` | confirm or cancel the pending action |
+| `/country info [name]`, `list`, `map`, `zones` | information |
+| `/country expand|shrink <north|south|east|west|all> <blocks>` | resize the claim you stand in (else the main claim) |
+| `/country exclave select|info|buy|list|abandon` | exclaves |
+| `/country invite|kick|promote|demote|transfer <player>`, `accept`, `leave`, `disband` | members |
+| `/country flag <flag> <value>` | flags: `pvp`, `explosions`, `fire-spread`, `mob-griefing`, `public-interact`, `public-containers` (true/false), `entry-message`, `exit-message` (MiniMessage colours, `none` clears) |
+| `/country overflow claim` | pay out money parked above your balance cap |
+| `/balancecap [upgrade]` | show or buy the next cap tier |
+| `/countryadmin reload` | reload config and messages (not data) |
+| `/countryadmin ledger [player]` | latest ledger rows (REFUND_FAILED rows need action) |
+| `/countryadmin resolve <id> [refund|accept]` | retry a failed refund, or mark it handled |
+| `/countryadmin setlimit <country> <key> <value>` | per-country limit override |
+| `/countryadmin delete <country>` | delete a country and its land (no refund) |
+| `/countryadmin import-gp`, `zones` | import plain GP claims, show zones of all worlds |
 
-## GriefPrevention Legacy
+Polish sub-command aliases (`/kraj zaloz|potwierdz|anuluj|lista|mapa|powieksz|zmniejsz|eksklawa|zapros|akceptuj|wyrzuc|opusc|awansuj|degraduj|przekaz|rozwiaz|flaga|strefy|nadwyzka`) map to the English ones.
 
-GriefPrevention Legacy is the "friendly" name of GriefPrevention version 16. GriefPrevention version 16 will continue to be officially supported with new updates and releases, and is currently the version we recommend for use on production servers.
+## Permissions
 
-GriefPrevention Legacy's development exists in the `legacy/v16` branch; be sure to target this branch if you intend to create any pull requests for GriefPrevention Legacy.
+| Node | Default | |
+|---|---|---|
+| `countries.use` | true | `/country`, `/balancecap` |
+| `countries.create` | true | found a country |
+| `countries.exclave` | true | buy exclaves |
+| `countries.balancecap.upgrade` | true | buy cap tiers |
+| `countries.admin` | op | `/countryadmin`, act as owner in any country |
+| `countries.bypass.zones` | op | ignore protected zones |
+| `countries.bypass.distance` | op | ignore min-distance and border buffer |
+| `countries.bypass.limits` | op | ignore size and count limits |
+| `countries.bypass.balancecap` | false | no balance cap |
+| `countries.limit.<name>` | false | use `limits.permission-overrides.<name>` (highest value per key wins) |
 
-## Version 17 and above
+## Roles
 
-Newer major versions of GriefPrevention are developed on the `master` branch. These new versions contain **breaking changes.** Please **do not** use these versions of GriefPrevention on production servers!
+| Role | GP trust | Can |
+|---|---|---|
+| OWNER | owner | everything, transfer, disband |
+| OFFICER | Manager | resize, buy exclaves (the owner pays unless `economy.officers-pay-self`), invite/kick/promote/demote lower ranks, flags |
+| CITIZEN | Build | build, containers, interact |
+| GUEST | Access or Container (`country.guest-trust`) | interact or containers |
 
----
+## Money handling
 
-[![Weird flex but ok](https://bstats.org/signatures/bukkit/GriefPrevention-legacy.svg)](https://bstats.org/plugin/bukkit/GriefPrevention-legacy)
+Every payment and refund goes through one `TransactionService`: validate on the main thread → reserve the land (60 s)
+→ ledger row `PENDING` (async) → withdraw (legacy Vault on the main thread; VaultUnlocked async when the provider
+supports it) → apply → `COMMITTED`. A failure after the withdrawal refunds (`REFUNDED`); a failed refund is
+`REFUND_FAILED`, logged at SEVERE and listed in `/countryadmin ledger`. On start, `PENDING` rows older than 5 minutes
+are resolved against the data. Amounts are `BigDecimal`, rounded HALF_EVEN to the provider's digits. One operation per
+player at a time.
+
+## Balance cap modes (read this)
+
+Vault and VaultUnlocked have no idea of a balance cap, and any plugin can deposit money without Countries knowing.
+
+- **OFF** (default): no cap.
+- **SOFT**: Countries never pays a player above their cap; the excess goes to an overflow ledger
+  (`/country overflow claim` pays it out when there is room). `/balancecap upgrade` buys tiers. Optional
+  `clamp-on-join` moves money above the cap into the overflow on join (logged). **SOFT mode cannot stop deposits made
+  by other plugins** (jobs, shops, `/eco give`): it only limits what Countries pays and, with clamp-on-join, corrects
+  balances when the player joins.
+- **BUILTIN**: Countries registers its own economy provider (VaultUnlocked and legacy Vault, priority High), stores
+  balances in its database (BigDecimal) and rejects any deposit above the cap, whoever makes it. Use it only when the
+  server has no other economy plugin. Other plugins can see it only if Vault or VaultUnlocked is installed (they supply
+  the API classes). If another provider is registered at High or above, Countries warns, falls back to SOFT and uses
+  that provider.
+
+## Storage
+
+`storage.type: SQLITE` (one writer, WAL, busy_timeout) or `MYSQL`/`MARIADB` (HikariCP pool). Schema migrations are in
+`src/main/resources/db/migrations`. Everything is loaded into memory on start; changes are written behind (coalesced
+per entity, in order per key) every 5 seconds and flushed on shutdown within `storage.shutdown-flush-timeout-seconds`.
+GP's own claim files stay where GP keeps them; the Countries database adds countries, members, flags, claim kinds,
+ledger, caps, overflow and (BUILTIN) balances.
+
+## Configuration
+
+See the commented `config.yml` (`src/main/resources/countries/config.yml`); every key from the spec is there.
+Invalid values log a warning and fall back to the default.
+
+## Build and tests
+
+```
+export JAVA_HOME=/path/to/jdk-25
+mvn -B clean verify
+```
+
+The jar is `target/GriefPrevention.jar`. Tests cover geometry, zones, the validator, pricing, cap modes, the
+transaction pipeline and ledger recovery, SQLite repositories, write-behind, the GP import plan, config and message
+files, and static platform checks. Manual in-game checks: `TESTING.md`.
+
+## Project docs
+
+- [AUDIT.md](AUDIT.md): audit of the GriefPrevention code base this fork builds on.
+- [DECISIONS.md](DECISIONS.md): every choice and deviation from the spec.
+- [TESTING.md](TESTING.md): automated test map and the manual in-game checklist.
+- [CHANGELOG.md](CHANGELOG.md)
+- [docs/countries/SPEC.md](docs/countries/SPEC.md): the original task spec; [docs/countries/STATUS.md](docs/countries/STATUS.md): work status.
+- [AGENTS.md](AGENTS.md): rules for commits and pull requests.
+
+## Based on GriefPrevention
+
+GriefPrevention is the self-service anti-griefing plugin by Ryan Hamshire and contributors. Upstream code stays in
+`me.ryanhamshire.GriefPrevention` / `com.griefprevention` so upstream changes can still be merged; Countries code is in
+`dev.gsmp.countries`. For GP's own features (claims, trust, `/trapped`, chat moderation) see the
+[GriefPrevention documentation](https://r.griefprevention.com/docs).
+
+Licensed under the GNU GPL v3 or later, like upstream: see [LICENSE.txt](LICENSE.txt).
