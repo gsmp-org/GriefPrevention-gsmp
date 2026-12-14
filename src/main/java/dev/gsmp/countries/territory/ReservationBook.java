@@ -43,6 +43,13 @@ public final class ReservationBook implements TerritoryView
         if (r != null) reservations.remove(r);
     }
 
+    /** Whether a live reservation uses this label (country name), case-insensitive. */
+    public boolean hasLabel(@NotNull String label)
+    {
+        purge();
+        return reservations.stream().anyMatch(r -> r.label().equalsIgnoreCase(label));
+    }
+
     public int size()
     {
         purge();

@@ -407,6 +407,25 @@ public final class SqlStorage implements Stores.LedgerStore, Stores.CapStore
         return exec.submit(player.toString(), () -> db.call(c -> writeAmount(c, "REPLACE INTO overflow (player_uuid, amount) VALUES (?, ?)", player, remaining)));
     }
 
+    /** Synchronous cap write for write-behind writers (already on a storage thread). */
+    public void writeCap(@NotNull UUID player, @NotNull BigDecimal cap)
+    {
+        db.call(c -> writeAmount(c, "REPLACE INTO balance_caps (player_uuid, cap_amount) VALUES (?, ?)", player, cap));
+    }
+
+    public @NotNull CompletableFuture<Map<UUID, BigDecimal>> loadCaps()
+    {
+        return exec.submit("caps-read", () -> db.call(c ->
+        {
+            Map<UUID, BigDecimal> out = new HashMap<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT player_uuid, cap_amount FROM balance_caps"); ResultSet rs = ps.executeQuery())
+            {
+                while (rs.next()) out.put(UUID.fromString(rs.getString(1)), new BigDecimal(rs.getString(2)));
+            }
+            return out;
+        }));
+    }
+
     // ---------------------------------------------------------------- BUILTIN balances
 
     public @NotNull CompletableFuture<Map<UUID, BigDecimal>> loadBalances()

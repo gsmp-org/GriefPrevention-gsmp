@@ -1902,6 +1902,9 @@ class PlayerEventHandler implements Listener
                 return;
             }
 
+            //the Countries module remembers corner clicks and owns the shovel while selecting an exclave
+            if (CountryHooks.instance.handleShovelClick(player, clickedBlock, action)) return;
+
             //if the player doesn't have claims permission, don't do anything
             if (!player.hasPermission("griefprevention.createclaims"))
             {
@@ -2167,7 +2170,7 @@ class PlayerEventHandler implements Listener
                         GriefPrevention.sendMessage(player, TextMode.Err, Messages.CreateClaimFailOverlapShort);
                         BoundaryVisualization.visualizeClaim(player, result.claim, VisualizationType.CONFLICT_ZONE, clickedBlock);
                     }
-                    else
+                    else if (!result.deniedByHook)
                     {
                         GriefPrevention.sendMessage(player, TextMode.Err, Messages.CreateClaimFailOverlapRegion);
                     }

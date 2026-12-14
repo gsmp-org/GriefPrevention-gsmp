@@ -28,4 +28,7 @@ public class CreateClaimResult
     //when succeeded, this is a reference to the new claim
     //when failed, this is a reference to the pre-existing, conflicting claim
     public @Nullable Claim claim;
+
+    //true when a CountryHooks implementation denied the claim and already told the player why
+    public boolean deniedByHook;
 }

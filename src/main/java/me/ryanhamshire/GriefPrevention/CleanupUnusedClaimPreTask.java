@@ -74,7 +74,7 @@ class CleanupUnusedClaimPreTask implements Runnable
 
         for (Claim claim : GriefPrevention.instance.dataStore.getClaims())
         {
-            if (ownerID.equals(claim.ownerID))
+            if (ownerID.equals(claim.ownerID) && !CountryHooks.instance.isCountryClaim(claim))
             {
                 claimToExpire = claim;
                 break;
