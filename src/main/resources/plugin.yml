@@ -1,9 +1,13 @@
 name: GriefPrevention
 main: me.ryanhamshire.GriefPrevention.GriefPrevention
-softdepend: [Multiverse-Core, My_Worlds, MystCraft, Transporter, RoyalCommands, MultiWorld, Denizen, CommandHelper]
+softdepend: [Vault, VaultUnlocked, PlaceholderAPI, Multiverse-Core, My_Worlds, MystCraft, Transporter, RoyalCommands, MultiWorld, Denizen, CommandHelper]
 dev-url: https://dev.bukkit.org/projects/grief-prevention
 version: '${git.commit.id.describe}'
-api-version: '26.2'
+api-version: '26.3'
+libraries:
+    - com.zaxxer:HikariCP:7.1.0
+    - org.xerial:sqlite-jdbc:3.55.0.0
+    - org.mariadb.jdbc:mariadb-java-client:4.0.0
 commands:
     abandonclaim:
       description: Deletes a claim.
@@ -181,6 +185,19 @@ commands:
       description: Gives a player a manual about claiming land.
       usage: /<command> <player>
       permission: griefprevention.claimbook
+    country:
+      description: Found, grow and manage your country.
+      usage: /<command> <create|confirm|cancel|info|list|map|expand|shrink|exclave|invite|accept|kick|leave|promote|demote|transfer|disband|flag|zones|overflow>
+      aliases: [kraj]
+      permission: countries.use
+    countryadmin:
+      description: Countries administration.
+      usage: /<command> <reload|ledger|resolve|setlimit|delete|import-gp|zones>
+      permission: countries.admin
+    balancecap:
+      description: Show or upgrade your balance cap.
+      usage: /<command> [upgrade]
+      permission: countries.use
 permissions:
     griefprevention.createclaims:
         description: Grants permission to create claims.
@@ -294,4 +311,31 @@ permissions:
         default: op
     griefprevention.premovementchat:
         description: Players with this permission can chat before moving.
+        default: false
+    countries.use:
+        description: Use /country.
+        default: true
+    countries.create:
+        description: Found a country.
+        default: true
+    countries.exclave:
+        description: Buy exclaves.
+        default: true
+    countries.balancecap.upgrade:
+        description: Buy balance cap tiers.
+        default: true
+    countries.admin:
+        description: Countries administration.
+        default: op
+    countries.bypass.zones:
+        description: Ignore protected spawn zones.
+        default: op
+    countries.bypass.distance:
+        description: Ignore minimum distance and border buffer.
+        default: op
+    countries.bypass.limits:
+        description: Ignore size and count limits.
+        default: op
+    countries.bypass.balancecap:
+        description: Ignore the balance cap.
         default: false
