@@ -141,6 +141,8 @@ public final class ConfigReader
     {
         Object o = values.get(path);
         if (o == null) return def;
+        // YAML 1.1 reads unquoted OFF / ON as booleans
+        if (o instanceof Boolean b) o = b ? "ON" : "OFF";
         try
         {
             return Enum.valueOf(type, String.valueOf(o).trim().toUpperCase(Locale.ROOT));

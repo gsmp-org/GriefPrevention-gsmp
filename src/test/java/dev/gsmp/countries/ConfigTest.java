@@ -117,4 +117,14 @@ class ConfigTest
         assertThat(c.isWorldAllowed("minecraft:the_nether")).isFalse();
         assertThat(c.isWorldAllowed("minecraft:the_end")).isFalse();
     }
+
+    @Test
+    void unquotedYamlOffIsReadAsOff()
+    {
+        Map<String, Object> m = new HashMap<>();
+        m.put("economy.balance-cap.mode", false);
+        CountriesConfig c = CountriesConfig.load(m);
+        assertThat(c.warnings()).isEmpty();
+        assertThat(c.economy().balanceCap().mode()).isEqualTo(CountriesConfig.CapMode.OFF);
+    }
 }

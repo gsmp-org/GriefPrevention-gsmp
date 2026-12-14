@@ -2,6 +2,11 @@
 <img alt="GriefPrevention" width=100% height=auto src="https://repository-images.githubusercontent.com/68339667/9b3f7c00-ce61-11ea-82d1-208eaa0606e8">
 </p>
 
+> **This fork: Countries.** This repository adds a country-founding layer for Paper 26.3 on top of GriefPrevention
+> (found, grow and share land with money, exclaves, protected spawn zones, safe economy handling).
+> See [docs/countries/README.md](docs/countries/README.md) for install, commands, permissions and the balance cap modes.
+> Project notes: [AUDIT.md](AUDIT.md), [DECISIONS.md](DECISIONS.md), [TESTING.md](TESTING.md), [CHANGELOG.md](CHANGELOG.md).
+
 <h1 align="center">The self-service anti-griefing plugin for Minecraft servers since 2011</h1>
 
 <p align="center">

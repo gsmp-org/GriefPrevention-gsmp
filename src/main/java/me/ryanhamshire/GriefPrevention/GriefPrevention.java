@@ -96,6 +96,7 @@ public class GriefPrevention extends JavaPlugin
 
     // Player event handler
     PlayerEventHandler playerEventHandler;
+    private dev.gsmp.countries.CountriesModule countries;
     //configuration variables, loaded/saved from a config.yml
 
     //claim mode for each world
@@ -335,6 +336,9 @@ public class GriefPrevention extends JavaPlugin
         }
 
         setUpCommands();
+
+        // Countries layer (no-op on non-Paper servers)
+        countries = dev.gsmp.countries.CountriesModule.enable(this);
 
         AddLogEntry("Boot finished.");
 
@@ -2512,6 +2516,9 @@ public class GriefPrevention extends JavaPlugin
             PlayerData playerData = this.dataStore.getPlayerData(playerID);
             this.dataStore.savePlayerDataSync(playerID, playerData);
         }
+
+        if (countries != null) countries.disable();
+        countries = null;
 
         this.dataStore.close();
 

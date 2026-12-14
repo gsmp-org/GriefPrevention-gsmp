@@ -32,10 +32,17 @@ public final class Lang
             net.kyori.adventure.text.minimessage.tag.standard.StandardTags.color(),
             net.kyori.adventure.text.minimessage.tag.standard.StandardTags.decorations(),
             net.kyori.adventure.text.minimessage.tag.standard.StandardTags.reset()).build()).build();
-    private final Map<String, String> messages = new HashMap<>();
+    private final Map<String, String> messages = new java.util.concurrent.ConcurrentHashMap<>();
 
     public Lang(@NotNull String locale, @NotNull File dataFolder, @NotNull Logger log)
     {
+        reload(locale, dataFolder, log);
+    }
+
+    /** Re-reads the message files (used by /countryadmin reload). */
+    public synchronized void reload(@NotNull String locale, @NotNull File dataFolder, @NotNull Logger log)
+    {
+        messages.clear();
         load("en", dataFolder, log, true);
         if (!locale.equals("en")) load(locale, dataFolder, log, false);
     }

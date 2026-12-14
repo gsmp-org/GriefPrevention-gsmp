@@ -66,7 +66,7 @@ public final class CountryService
     /** Per-player shovel memory: last two clicks for founding, and the exclave selection state. */
     private static final class Session
     {
-        final List<int[]> clicks = new ArrayList<>(); // x, z, time
+        final List<long[]> clicks = new ArrayList<>(); // x, z, time millis
         String clickWorld;
         boolean exclaveMode;
         int[] cornerA, cornerB;
@@ -388,10 +388,10 @@ public final class CountryService
         CountriesConfig cfg = cfg();
         if (s != null && s.clicks.size() >= 2 && GpBridge.worldKey(p.getWorld()).equals(s.clickWorld))
         {
-            int[] a = s.clicks.get(s.clicks.size() - 2), b = s.clicks.get(s.clicks.size() - 1);
+            long[] a = s.clicks.get(s.clicks.size() - 2), b = s.clicks.get(s.clicks.size() - 1);
             if (clock.getAsLong() - Math.min(a[2], b[2]) < 5 * 60_000L && !(a[0] == b[0] && a[1] == b[1]))
             {
-                return Rect.ofCorners(a[0], a[1], b[0], b[1]);
+                return Rect.ofCorners((int) a[0], (int) a[1], (int) b[0], (int) b[1]);
             }
         }
         return Rect.centered(p.getLocation().getBlockX(), p.getLocation().getBlockZ(), cfg.founding().initialSize());
@@ -707,7 +707,7 @@ public final class CountryService
             s.clicks.clear();
             s.clickWorld = wk;
         }
-        s.clicks.add(new int[]{block.getX(), block.getZ(), (int) (clock.getAsLong() & 0x7fffffff)});
+        s.clicks.add(new long[]{block.getX(), block.getZ(), clock.getAsLong()});
         while (s.clicks.size() > 2) s.clicks.remove(0);
         return false;
     }

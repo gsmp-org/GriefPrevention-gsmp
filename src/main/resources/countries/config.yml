@@ -1,0 +1,96 @@
+# Countries configuration (inside GriefPrevention). Reload with /countryadmin reload (storage settings need a restart).
+# Invalid values are reported in the console and replaced by the default; they never stop the plugin.
+config-version: 1
+locale: en            # en | pl  (messages_en.yml / messages_pl.yml in this folder override the bundled copies)
+
+worlds:
+  enabled: []         # empty = all; world keys like "minecraft:overworld"
+  disabled: []        # world keys where countries cannot be founded or grow
+
+founding:
+  cost: 500.0                  # entry fee for /country create (0 = free, skips the economy)
+  initial-size: 21             # side of the square founding claim, odd, centred on the player
+  max-initial-size: 51         # largest shovel selection accepted as the founding claim
+  min-distance: 200            # edge-to-edge distance to every other country's claims (founding only)
+  distance-metric: EUCLIDEAN   # EUCLIDEAN | CHEBYSHEV
+  ignore-admin-claims: false   # true = admin claims do not count for min-distance
+  broadcast: true              # announce new countries to everyone
+
+protected-zones:
+  # One neutral zone per dimension. CIRCLE: the claim's closest point to the centre must be farther than radius.
+  # SQUARE: the claim must not touch [-r, r] x [-r, r] around the centre.
+  defaults:
+    NORMAL:   { enabled: true, center-x: 0, center-z: 0, radius: 200, shape: CIRCLE }
+    NETHER:   { enabled: true, center-x: 0, center-z: 0, radius: 200, shape: CIRCLE }
+    THE_END:  { enabled: true, center-x: 0, center-z: 0, radius: 200, shape: CIRCLE }
+  per-world: {}       # "minecraft:overworld": { radius: 300, shape: SQUARE }
+
+limits:
+  max-total-area: 40000        # main claim + all exclaves, blocks^2
+  max-side-length: 250         # longest side of any single claim
+  min-side-length: 5           # shortest side of any single claim
+  max-exclaves: 5
+  max-exclave-area: 2500       # per exclave
+  permission-overrides: {}     # vip: { max-total-area: 80000, max-exclaves: 10 }  -> permission countries.limit.vip
+
+expansion:
+  price-per-block: 1.0         # per added block^2
+  border-buffer: 10            # minimum edge distance to other countries when growing
+  progressive: { enabled: true, max-multiplier: 2.0 }   # price multiplier grows with totalArea / max-total-area
+
+shrink:
+  refund-ratio: 0.5            # share of the base price refunded per removed block^2
+
+exclaves:
+  base-fee: 100.0
+  price-per-block: 2.0
+  price-multiplier: 1.5        # price = base-fee + price-per-block * area * price-multiplier
+  min-side-length: 1           # 1 allows a 1x1 column
+  allow-other-worlds: false
+  max-distance-from-capital: 0 # 0 = unlimited
+
+disband:
+  refund-ratio: 0.0            # share of the money spent on the country refunded on disband
+
+claim-blocks:
+  mode: DISABLED      # DISABLED: players can only claim land through countries | COEXIST: plain GP claims stay possible
+
+confirm-required: true         # paid actions need /country confirm
+confirm-timeout-seconds: 30
+
+economy:
+  currency: ""        # VaultUnlocked currency id; empty = provider default
+  officers-pay-self: false     # false: the owner pays for officers' purchases
+  balance-cap:
+    mode: "OFF"       # OFF | SOFT | BUILTIN (see README: SOFT cannot stop deposits made by other plugins)
+    default-cap: 100000
+    clamp-on-join: false       # SOFT only: move money above the cap into the overflow ledger on join (logged)
+    tiers:                     # bought in order with /balancecap upgrade, caps ascending
+      - { cap: 250000, price: 10000 }
+      - { cap: 500000, price: 50000 }
+      - { cap: 1000000, price: 150000 }
+  builtin:                     # BUILTIN mode only: Countries is the server economy
+    starting-balance: 0
+    fractional-digits: 2
+
+country:
+  max-per-player: 1
+  name-regex: "^[A-Za-z0-9_\\-]{3,24}$"
+  guest-trust: ACCESS   # ACCESS | CONTAINER
+  default-flags:
+    pvp: false
+    explosions: false
+    fire-spread: false
+    mob-griefing: false
+    public-interact: false
+    public-containers: false
+
+storage:
+  type: SQLITE        # SQLITE | MYSQL | MARIADB
+  sqlite-file: countries.db
+  mysql: { host: localhost, port: 3306, database: countries, username: root, password: "", params: "useSSL=false" }
+  pool: { maximum-pool-size: 8, minimum-idle: 2, connection-timeout-ms: 10000 }
+  shutdown-flush-timeout-seconds: 15
+
+debug:
+  thread-guards: false   # true: storage throws if called on the main thread
