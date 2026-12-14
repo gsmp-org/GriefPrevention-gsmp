@@ -182,7 +182,7 @@ public class ClaimCommand extends CommandHandler
 
                 BoundaryVisualization.visualizeClaim(player, result.claim, VisualizationType.CONFLICT_ZONE);
             }
-            else
+            else if (!result.deniedByHook)
             {
                 GriefPrevention.sendMessage(player, TextMode.Err, Messages.CreateClaimFailOverlapRegion);
             }

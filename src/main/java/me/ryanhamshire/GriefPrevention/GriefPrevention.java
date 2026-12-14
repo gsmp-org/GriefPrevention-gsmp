@@ -1008,6 +1008,10 @@ public class GriefPrevention extends JavaPlugin
 
             //count claims
             PlayerData playerData = this.dataStore.getPlayerData(player.getUniqueId());
+            for (Claim owned : playerData.getClaims())
+            {
+                if (CountryHooks.instance.denyAbandon(player, owned)) return true;
+            }
             int originalClaimCount = playerData.getClaims().size();
 
             //check count
@@ -2173,6 +2177,12 @@ public class GriefPrevention extends JavaPlugin
         else if (claim.checkPermission(player, ClaimPermission.Edit, null) != null)
         {
             GriefPrevention.sendMessage(player, TextMode.Err, Messages.NotYourClaim);
+        }
+
+        //country claims are abandoned through /country
+        else if (claim.parent == null && CountryHooks.instance.denyAbandon(player, claim))
+        {
+            return true;
         }
 
         //warn if has children and we're not explicitly deleting a top level claim

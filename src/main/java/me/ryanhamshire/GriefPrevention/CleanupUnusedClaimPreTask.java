@@ -38,8 +38,13 @@ class CleanupUnusedClaimPreTask implements Runnable
     @Override
     public void run()
     {
-        //get the data
+        //only the file read happens off the main thread; everything touching world/claim/player state runs on main
         PlayerData ownerData = GriefPrevention.instance.dataStore.getPlayerDataFromStorage(ownerID);
+        Bukkit.getScheduler().runTask(GriefPrevention.instance, () -> runOnMainThread(ownerData));
+    }
+
+    private void runOnMainThread(PlayerData ownerData)
+    {
         OfflinePlayer ownerInfo = Bukkit.getServer().getOfflinePlayer(ownerID);
 
         GriefPrevention.AddLogEntry("Looking for expired claims.  Checking data for " + ownerID.toString(), CustomLogEntryTypes.Debug, true);
@@ -69,7 +74,7 @@ class CleanupUnusedClaimPreTask implements Runnable
 
         for (Claim claim : GriefPrevention.instance.dataStore.getClaims())
         {
-            if (ownerID.equals(claim.ownerID))
+            if (ownerID.equals(claim.ownerID) && !CountryHooks.instance.isCountryClaim(claim))
             {
                 claimToExpire = claim;
                 break;
@@ -82,7 +87,7 @@ class CleanupUnusedClaimPreTask implements Runnable
             return;
         }
 
-        //pass it back to the main server thread, where it's safe to delete a claim if needed
-        Bukkit.getScheduler().scheduleSyncDelayedTask(GriefPrevention.instance, new CleanupUnusedClaimTask(claimToExpire, ownerData, ownerInfo), 1L);
+        //already on the main server thread, where it's safe to delete a claim
+        new CleanupUnusedClaimTask(claimToExpire, ownerData, ownerInfo).run();
     }
 }

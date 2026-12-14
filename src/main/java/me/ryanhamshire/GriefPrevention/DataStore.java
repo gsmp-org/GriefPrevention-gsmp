@@ -892,6 +892,13 @@ public abstract class DataStore
             result.claim = newClaim;
             return result;
         }
+        if (parent == null && ownerID != null && CountryHooks.instance.denyPlainClaim(ownerID, creatingPlayer))
+        {
+            result.succeeded = false;
+            result.claim = null;
+            result.deniedByHook = true;
+            return result;
+        }
         assignClaimID(newClaim); // assign a claim ID before calling event, in case a plugin wants to know the ID.
         ClaimCreatedEvent event = new ClaimCreatedEvent(newClaim, creatingPlayer);
         Bukkit.getPluginManager().callEvent(event);
@@ -974,6 +981,9 @@ public abstract class DataStore
     synchronized public void extendClaim(Claim claim, int newDepth)
     {
         if (claim.parent != null) claim = claim.parent;
+
+        //country claims already span the full world height
+        if (CountryHooks.instance.isCountryClaim(claim)) return;
 
         newDepth = sanitizeClaimDepth(claim, newDepth);
 
@@ -1075,6 +1085,14 @@ public abstract class DataStore
 
     void resizeClaimWithChecks(Player player, PlayerData playerData, int newx1, int newx2, int newy1, int newy2, int newz1, int newz2)
     {
+        //country claims are priced and validated by the Countries module, which applies the resize itself
+        if (playerData.claimResizing.parent == null && CountryHooks.instance.interceptResize(player, playerData.claimResizing, newx1, newx2, newz1, newz2))
+        {
+            playerData.claimResizing = null;
+            playerData.lastShovelLocation = null;
+            return;
+        }
+
         //for top level claims, apply size rules and claim blocks requirement
         if (playerData.claimResizing.parent == null)
         {
