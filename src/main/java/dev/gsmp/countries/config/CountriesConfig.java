@@ -86,6 +86,17 @@ public record CountriesConfig(
     private static final String[] LIMIT_KEYS = {"max-total-area", "max-side-length", "min-side-length", "max-exclaves", "max-exclave-area"};
     private static final String[] ZONE_FIELDS = {"enabled", "center-x", "center-z", "radius", "shape"};
 
+    /** Copy with another balance-cap mode (BUILTIN falls back to SOFT when another economy provider wins). */
+    public @NotNull CountriesConfig withCapMode(@NotNull CapMode mode)
+    {
+        BalanceCap b = economy.balanceCap;
+        Economy e = new Economy(economy.currency, economy.officersPaySelf, new BalanceCap(mode, b.defaultCap, b.clampOnJoin, b.tiers),
+                economy.builtinStartingBalance, economy.builtinFractionalDigits);
+        return new CountriesConfig(locale, enabledWorlds, disabledWorlds, founding, zones, limits, permissionLimits, expansion,
+                shrinkRefundRatio, exclaves, disbandRefundRatio, claimBlockMode, confirmRequired, confirmTimeoutSeconds, e, country,
+                storage, threadGuards, warnings);
+    }
+
     public boolean isWorldAllowed(@NotNull String worldKey)
     {
         if (disabledWorlds.contains(worldKey)) return false;
